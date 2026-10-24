@@ -55,7 +55,20 @@ PitStat is built around a clean Object-Oriented Architecture (OOP) compliant wit
 
 ### Installation
 
-Install project dependencies (Python 3.9+) using the provided `requirements.txt`:
+You can install PitStat directly in your Python environment (Python 3.9+) via `pip`:
+
+```bash
+# Direct installation from GitHub
+pip install git+https://github.com/DiFrape/PitStat.git
+
+# Editable install for local development (from cloned repository)
+pip install -e .
+
+# Or with optional Jupyter notebook dependencies
+pip install ".[notebook]"
+```
+
+Alternatively, install dependencies via `requirements.txt`:
 
 ```bash
 pip install -r requirements.txt

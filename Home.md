@@ -10,6 +10,7 @@ Welcome to the **PitStat** documentation!
 
 - [Overview & Architecture](#overview--architecture)
 - [Quick Start](#quick-start)
+- [SQLite Caching System](#sqlite-caching-system)
 - [Supported API Providers](#supported-api-providers)
 - [API Parameter & Query Handling](#api-parameter--query-handling)
 - [Error Handling](#error-handling)
@@ -45,9 +46,9 @@ PitStat is built around a clean Object-Oriented Architecture (OOP) compliant wit
                             └────────────────────────┘
 ```
 
-- **`BaseAPI`**: Abstract foundation handling HTTP GET dispatching via Python standard library `urllib`, standard headers (`User-Agent`), configurable timeouts, query string serialization, and response JSON decoding.
+- **`BaseAPI`**: Abstract foundation handling HTTP GET dispatching via Python standard library `urllib`, integrated SQLite response caching (`CacheManager`), standard headers (`User-Agent`), configurable timeouts, query string serialization, and response JSON decoding.
 - **Dedicated Provider Classes**: Specialized concrete clients (`OpenF1API`, `JolpicaAPI`, `F1APIDev`, `F1ConnectAPI`) that encapsulate provider-specific URL patterns, response unpackers, and normalization rules into structured `pandas.DataFrame` objects.
-- **`F1APIManager` / `pitstat.get_data`**: A unified coordinator and facade that routes requests to the appropriate client based on the `api` parameter (`"openf1"`, `"jolpica"`, `"f1api"`, `"f1connect"`), with an intelligent fallback router for `"f1api"`.
+- **`F1APIManager` / `pitstat.get_data`**: A unified coordinator and facade that routes requests to the appropriate client based on the `api` parameter (`"openf1"`, `"jolpica"`, `"f1api"`, `"f1connect"`), manages a shared `CacheManager` singleton, and exposes cache controls (`refresh`, `cache`, `ttl`, `permanent`, and `clear_cache`).
 
 ---
 
@@ -97,6 +98,37 @@ print(df_next)
 df_qualy = pitstat.get_data("2024/1/qualy", api="f1connect")
 print(df_qualy.head())
 ```
+
+---
+
+## SQLite Caching System
+
+PitStat integrates an embedded SQLite cache (`.cache/pitstat.sqlite`) that accelerates repeat queries by up to ~400x and protects against rate limits:
+
+```python
+from pitstat import get_data, clear_cache
+
+# Past seasons are permanently cached:
+df_past = get_data("2023/results", api="jolpica")
+
+# Current season and career queries are cached with a 7-day default TTL:
+df_current = get_data("current/driverStandings", api="jolpica")
+
+# Force permanent caching (e.g. for retired drivers without year in URL):
+df_senna = get_data("drivers/senna", api="jolpica", permanent=True)
+
+# Custom TTL (e.g. 5 minutes for live weekend telemetry):
+df_live = get_data("car_data", params={"session_key": 9500}, api="openf1", ttl=300)
+
+# Force refresh from network and update cache:
+df_fresh = get_data("current/driverStandings", api="jolpica", refresh=True)
+
+# Selectively clear cached entries:
+clear_cache(season=2023)
+clear_cache(provider="openf1")
+```
+
+For detailed specifications, see the dedicated [**SQLite Caching System Guide**](Caching-System).
 
 ### Direct Class Instantiation
 
@@ -171,6 +203,7 @@ except F1APIError as e:
 
 Explore dedicated guides for each provider and architectural feature:
 
+- [**SQLite Caching System**](Caching-System) — Response caching, TTL configuration, granular query parameters, and database management.
 - [**OpenF1 API Guide**](OpenF1-API) — High-frequency car telemetry, lap timing, weather, intervals, and radio.
 - [**Jolpica API Guide**](Jolpica-API) — Historical races, championships, Ergast migration, and pagination.
 - [**F1API.dev Guide**](F1API-Dev) — Fast search (drivers, teams, circuits) and next/last race tracking.

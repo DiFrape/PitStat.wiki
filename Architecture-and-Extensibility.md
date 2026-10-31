@@ -26,6 +26,7 @@ PitStat is engineered according to the **Open/Closed Principle**: the library is
 
 The abstract base class centralizes:
 - **HTTP Transport**: Standardized GET requests using Python standard library `urllib.request`.
+- **Integrated SQLite Caching**: Transparent response caching in `.cache/pitstat.sqlite` via `CacheManager` inside `_fetch_json`, supporting `refresh`, `cache`, `ttl`, and `permanent` options.
 - **Headers & Identity**: Standard `User-Agent: Formula1-Data-Client/1.0` header to prevent request throttling.
 - **Configurable Timeout**: Default 15 seconds, customizable per client instance.
 - **URL Construction**: Handles slash stripping and query string formatting (`urlencode`).
@@ -36,7 +37,9 @@ The abstract base class centralizes:
 ### 2. `F1APIManager` (`pitstat.api.F1APIManager`)
 
 Acts as a Facade coordinating client instances:
-- Provides a unified `get_data(endpoint, params=None, api="openf1")` signature.
+- Provides a unified `get_data(endpoint, params=None, api="openf1", refresh=False, cache=True, ttl=None, permanent=None)` signature.
+- Initializes and manages a shared singleton `CacheManager` instance across all registered child clients.
+- Exposes `clear_cache(season=None, provider=None)` for selective or global cache eviction.
 - Maintains a registry of active concrete providers (`openf1`, `jolpica`, `f1apidev`, `f1connect`), accessible via `get_client(name)`.
 - Implements an intelligent routing mechanism for `api="f1api"`: endpoints matching search or current round status are dispatched to `F1APIDev`, while detailed session queries (`fp1`, `qualy`, `race`) are automatically delegated to `F1ConnectAPI`.
 

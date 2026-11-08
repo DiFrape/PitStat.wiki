@@ -11,6 +11,7 @@ Welcome to the **PitStat** documentation!
 - [Overview & Architecture](#overview--architecture)
 - [Quick Start](#quick-start)
 - [SQLite Caching System](#sqlite-caching-system)
+- [Automated Schema Typing & Memory Optimization](#automated-schema-typing--memory-optimization)
 - [Supported API Providers](#supported-api-providers)
 - [API Parameter & Query Handling](#api-parameter--query-handling)
 - [Error Handling](#error-handling)
@@ -130,6 +131,26 @@ clear_cache(provider="openf1")
 
 For detailed specifications, see the dedicated [**SQLite Caching System Guide**](Caching-System).
 
+---
+
+## Automated Schema Typing & Memory Optimization
+
+PitStat automatically infers and normalizes returned data into canonical, high-performance pandas data types (`convert_dtypes=True` by default):
+
+- **UTC Datetimes**: `date`, `date_start`, `date_end`, and `dateOfBirth` are parsed to `datetime64[ns, UTC]`.
+- **Native `pd.Timedelta`**: Lap times (`1:24.123`), race durations (`1:31:44.742`), and sector intervals are converted directly into `pd.Timedelta`, enabling direct mathematical delta operations:
+  ```python
+  # Direct lap delta arithmetic
+  delta = p2_lap_time - pole_lap_time
+  print(f"Gap: +{delta.total_seconds():.3f}s")
+  ```
+- **Nullable Integers**: `round`, `position`, `grid`, and `driver_number` use pandas nullable `Int32`/`Int64`, safely converting DNF/pit sentinels (`"R"`, `"pit"`) to `pd.NA`.
+- **Half-Points Integrity**: `points` is strictly cast to float (`float32`/`float64`), protecting historical races with half points (Monaco 1984, Spa 2021).
+- **RAM Reduction Downcasting**: Telemetry numbers are downcast to `float32` and repetitive strings (`compound`, `team_name`) are cast to `category`, reducing memory usage by **up to 93%**.
+- **Full Control**: Opt-out anytime with `convert_dtypes=False` or disable downcasting with `downcast=False`.
+
+For in-depth details, see the dedicated [**Automated Schema Typing Guide**](Automated-Schema-Typing).
+
 ### Direct Class Instantiation
 
 For specialized workflows or standalone pipelines, instantiate concrete API clients directly:
@@ -204,6 +225,7 @@ except F1APIError as e:
 Explore dedicated guides for each provider and architectural feature:
 
 - [**SQLite Caching System**](Caching-System) — Response caching, TTL configuration, granular query parameters, and database management.
+- [**Automated Schema Typing**](Automated-Schema-Typing) — Dtype inference, native pd.Timedelta lap times, nullable integers, and telemetry memory optimization.
 - [**OpenF1 API Guide**](OpenF1-API) — High-frequency car telemetry, lap timing, weather, intervals, and radio.
 - [**Jolpica API Guide**](Jolpica-API) — Historical races, championships, Ergast migration, and pagination.
 - [**F1API.dev Guide**](F1API-Dev) — Fast search (drivers, teams, circuits) and next/last race tracking.

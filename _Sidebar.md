@@ -3,6 +3,7 @@
 - [**Home**](Home)
 - [**Architecture & Extensibility**](Architecture-and-Extensibility)
 - [**SQLite Caching System**](Caching-System)
+- [**Automated Schema Typing**](Automated-Schema-Typing)
 
 ---
 

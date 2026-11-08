@@ -33,11 +33,12 @@ The abstract base class centralizes:
 - **Standardized Exceptions**:
   - `F1RequestError`: Network errors, DNS resolution failures, and HTTP status errors.
   - `F1DataParseError`: JSON decoding errors or malformed payloads.
+- **Automated Schema Normalization**: Standardized `get_data` contract supporting `convert_dtypes=True`, `downcast=True`, and `parse_timedeltas=True`.
 
 ### 2. `F1APIManager` (`pitstat.api.F1APIManager`)
 
 Acts as a Facade coordinating client instances:
-- Provides a unified `get_data(endpoint, params=None, api="openf1", refresh=False, cache=True, ttl=None, permanent=None)` signature.
+- Provides a unified `get_data(endpoint, params=None, api="openf1", convert_dtypes=True, downcast=True, parse_timedeltas=True, refresh=False, cache=True, ttl=None, permanent=None)` signature.
 - Initializes and manages a shared singleton `CacheManager` instance across all registered child clients.
 - Exposes `clear_cache(season=None, provider=None)` for selective or global cache eviction.
 - Maintains a registry of active concrete providers (`openf1`, `jolpica`, `f1apidev`, `f1connect`), accessible via `get_client(name)`.
